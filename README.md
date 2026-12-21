@@ -24,7 +24,7 @@ bun run check          # typecheck + tests (real engine) + build
 bun run verify-engine  # public/go.wasm matches engine/go.wasm.sha256
 ```
 
-The engine (`public/go.wasm`) is committed prebuilt so CI needs no Go toolchain. To rebuild it reproducibly: `scripts/build-engine.sh` (Go 1.27), which also updates the hash.
+The engine (`public/go.wasm`, ~16 MB) is not committed. Build it with `sh scripts/build-engine.sh` (Go 1.27.5) before `bun run dev`; the build is reproducible and must match `engine/go.wasm.sha256`.
 
 ## UI polish checklist (also the prompt for any AI touching the UI)
 

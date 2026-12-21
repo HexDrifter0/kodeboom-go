@@ -3,7 +3,7 @@
 ## Files
 
 - `engine/`: the Go side. `main.go` exposes `kbGoRun(code, check, ms)` to JS. It first type-checks the program with `go/types`, using compiler export data for the allowed packages embedded from `engine/export/*.x` (built by `tools/mkexport`), so compile errors are the ones `go build` gives. Then it runs it with yaegi, using only the symbols in `engine/syms` (fmt, strings, strconv, math, errors, sort, unicode, unicode/utf8, slices, maps, math/rand, time). Output goes into a 64 KB capped buffer; going over it panics the run (Println ignores write errors, so a soft error would loop forever). The level check is evaluated after `main` in the same interpreter (output silenced) and returned as JSON. A check can also be a `func kbCheck() T {...}` declaration, which is declared and then called.
-- `scripts/build-engine.sh`: reproducible build (`-trimpath`, fixed flags) to `public/go.wasm` (~16 MB, cached a week) and its sha256 in `engine/go.wasm.sha256`. CI runs `verify-engine`.
+- `scripts/build-engine.sh`: reproducible build (`-trimpath`, fixed flags) to `public/go.wasm` (~16 MB, cached a week, not committed) and its sha256 in `engine/go.wasm.sha256`. CI builds it and runs `verify-engine`.
 - `src/go-core.ts`: `runWith` and `parseError`: turns the engine JSON into console lines and one error (`CompileError` with line, `Panic`, `Timeout`, `Output`). Reflect panics from the interpreter are mapped to the messages the real Go runtime prints.
 - `src/go-engine.ts`: loads `wasm_exec.js` + the wasm. If a goroutine panics, the Go runtime exits; the engine catches the crash output and starts a fresh instance.
 - `src/exec-worker.ts`: built separately (`vite.worker.config.ts`) to `dist/exec-worker.js`. Calls `lockWorkerGlobals` before the engine starts.
@@ -21,7 +21,7 @@
 | Page CSP | `default-src 'none'`, no `unsafe-*`, `frame-ancestors 'none'`. |
 | Limits | 64 KB / 400 lines of output, 20k chars of code, engine context timeout plus a hard worker timeout. |
 
-`test/headers.test.ts` fails CI if either CSP loosens; `test/errors.test.ts` checks the import whitelist and goroutine-panic recovery. CI job `engine` rebuilds `go.wasm` from `engine/` with a pinned Go 1.27.5 and fails if it differs from the committed file, then runs `govulncheck` on the engine's Go dependencies.
+`test/headers.test.ts` fails CI if either CSP loosens; `test/errors.test.ts` checks the import whitelist and goroutine-panic recovery. CI builds `go.wasm` from `engine/` with a pinned Go 1.27.5 (the wasm is not committed), checks it against the reviewed `engine/go.wasm.sha256`, and runs `govulncheck` on the engine's Go dependencies.
 
 ## Simplify pass
 
@@ -46,4 +46,4 @@ Reviewed on 2026-12-21 by ChatGPT (a different AI from the one that wrote the co
 | 11 | Storage / privacy | PASS |
 | 12 | CI security | FAIL -> fixed |
 
-Fixed: #12, `verify-engine` alone only compared the committed wasm with a committed hash (both replaceable together). CI now rebuilds the wasm from source with a pinned toolchain and diffs it. Also added `govulncheck` (v1.11.0, no vulnerabilities found).
+Fixed: #12, `verify-engine` alone only compared the committed wasm with a committed hash (both replaceable together). the wasm is no longer committed: CI builds it from source with a pinned toolchain and checks the hash. Also added `govulncheck` (v1.11.0, no vulnerabilities found).
