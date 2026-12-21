@@ -1,0 +1,27 @@
+{
+  "name": "kodeboom-go",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kodeboom Go: learn Go by breaking it. Friendly errors, levels, a final project. All in the browser.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build -c vite.worker.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.json --noEmit && vitest run && bun run build",
+    "verify-engine": "node -e \"const c=require('crypto'),f=require('fs');const h=c.createHash('sha256').update(f.readFileSync('public/go.wasm')).digest('hex');if(h!==f.readFileSync('engine/go.wasm.sha256','utf8').trim()){console.error('go.wasm does not match engine/go.wasm.sha256');process.exit(1)}\""
+  },
+  "dependencies": {
+    "@fontsource/bungee": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0",
+    "vitest": "^4.0.16"
+  }
+}
