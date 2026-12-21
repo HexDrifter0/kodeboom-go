@@ -5,6 +5,6 @@
 set -e
 cd "$(dirname "$0")/../engine"
 go run ./tools/mkexport
-GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w -buildid=" -o ../public/go.wasm .
+GOOS=js GOARCH=wasm go build -buildvcs=false -trimpath -ldflags="-s -w -buildid=" -o ../public/go.wasm .
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" ../src/wasm_exec.js
 cd .. && sha256sum public/go.wasm | cut -d' ' -f1 > engine/go.wasm.sha256
