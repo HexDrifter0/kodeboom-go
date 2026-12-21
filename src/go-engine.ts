@@ -4,7 +4,10 @@
 import './wasm_exec.js';
 import { runWith, type GoRun, type RunOpts, type RunResult } from './go-core';
 
-declare const Go: new () => { importObject: WebAssembly.Imports; exited: boolean; run(i: WebAssembly.Instance): Promise<void> };
+declare const Go: new () => {
+  importObject: WebAssembly.Imports; exited: boolean; run(i: WebAssembly.Instance): Promise<void>;
+  _scheduledTimeouts: Map<number, ReturnType<typeof setTimeout>>; _resume(): void;
+};
 
 // wasm_exec sends the Go runtime's own stdout/stderr (crash reports) here.
 let crashOut = '';
@@ -37,6 +40,12 @@ export class GoEngine {
     const res = runWith(run, code, opts);
     if (this.go?.exited || res.error?.message.includes('already exited')) {
       this.run = null;
+      // The dead instance may still have timers queued (time.Sleep, the scheduler): drop them.
+      if (this.go) {
+        for (const t of this.go._scheduledTimeouts.values()) clearTimeout(t);
+        this.go._scheduledTimeouts.clear();
+        this.go._resume = () => {};
+      }
       // "panic: boom\n\ngoroutine 7 [running]: ..." -> keep the first line, like a terminal would show first.
       const msg = crashOut.match(/panic: ([^\n]*)/)?.[1] ?? crashOut.split('\n')[0] ?? 'crash';
       const err = { name: 'Panic', message: msg.replace(/ \[recovered[^\]]*\]$/, '') };
